@@ -30,7 +30,7 @@ const articleFixtures = () => [
   art(4, { dna_ids: [mk(4).id, mk(1).id, mk(2).id], chapters: [...art(4).chapters, { heading: 'השושלת', body: 'ירושה', insight: 'תובנת שושלת' }] }),
   art(1),
 ]
-const fixtures = () => [mk(1, { lens: 'טבע ונוף', featured: true }), mk(2), mk(3, { lens: 'עיר ומרחב' }), mk(4, { kind: 'hybrid', parent_ids: [mk(1).id, mk(2).id] })]
+const fixtures = () => [mk(1, { lens: 'טבע ונוף', featured: true }), mk(2, { image_url: null }), mk(3, { lens: 'עיר ומרחב' }), mk(4, { kind: 'hybrid', parent_ids: [mk(1).id, mk(2).id] })]
 
 const fail = []
 // The A&I logo button is loaded from the portfolio app; serve a local copy when AI_MENU_JS points to one.
@@ -90,6 +90,14 @@ async function setup(ctx, { admin }) {
       state.uploads = (state.uploads ?? 0) + 1
       return json({ dna: d })
     }
+    if (url.pathname === '/functions/v1/zikuk-image') {
+      const b = JSON.parse(req.postData())
+      state.imageCalls = (state.imageCalls ?? 0) + 1
+      await new Promise((r) => setTimeout(r, 500))
+      const d = state.dnas.find((x) => x.id === b.dnaId)
+      d.image_url = `${SB}/storage/v1/object/public/zikuk-media/dna/${b.dnaId}-made.jpg`
+      return json({ dna: d, engine: 'pollinations' })
+    }
     if (url.pathname === '/functions/v1/zikuk-distill') {
       const b = JSON.parse(req.postData())
       await new Promise((r) => setTimeout(r, 600))
@@ -127,9 +135,27 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  // cover: the shared frame, its four words, and the way to the opening page
   await page.goto(BASE + '/')
+  await page.waitForSelector('[data-testid=cover]')
+  await page.waitForFunction(() => document.querySelector('app-cover')?.shadowRoot?.querySelector('[data-open]'))
+  check(await page.locator('[data-testid=cover-term]').count() === 4, 'cover names genome, distill, hybrid and mutation')
+  check(await page.evaluate(() => !!document.querySelector('app-cover').shadowRoot.querySelector('[data-vision]') && !!document.querySelector('app-cover').shadowRoot.querySelector('[data-goal]')), 'cover shows vision and goal')
+  await page.waitForTimeout(3500)
+  await page.screenshot({ path: 'tests/shots/cover.png' })
+  const coverH = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+  check(coverH <= 2, `cover fits one screen (${coverH})`)
+  await page.locator('app-cover [data-open]').click()
+  await page.waitForSelector('[data-testid=open]')
+  check(page.url().endsWith('/open'), 'cover opening button goes to /open')
+  check(await page.locator('[data-testid=term]').count() === 4 && await page.locator('[data-testid=gene-def]').count() === 6, 'opening page explains the four words and six genes')
+  check(await page.locator('[data-testid=page-card]').count() === 4, 'opening page maps the pages')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: 'tests/shots/open-full.png', fullPage: true })
+  await page.locator('[data-testid=page-card]', { hasText: 'מפת הגנום' }).click()
   await page.waitForSelector('[data-testid=dna-card]')
-  check(await page.locator('[data-testid=dna-card]').count() === 4, 'home lists 4 genomes')
+  check(page.url().endsWith('/genome'), 'page map leads to the genome map')
+  check(await page.locator('[data-testid=dna-card]').count() === 4, 'genome map lists 4 genomes')
   check(await page.locator('[data-testid=topbar]').isVisible(), 'top bar visible')
   await page.waitForTimeout(1200)
   await page.screenshot({ path: 'tests/shots/home.png' })
@@ -193,8 +219,15 @@ try {
   await page.waitForTimeout(700)
   await page.screenshot({ path: 'tests/shots/studio.png' })
 
-  // drag and drop, then paste, on two other genomes
+  // a genome without any image asks for one by itself, then the card works with it
   await page.goto(`${BASE}/dna/${mk(2).id}`)
+  await page.waitForSelector('[data-testid=mj-make]')
+  check(await page.locator('[data-testid=mj-card]').count() === 0, 'no card before there is an image')
+  await page.waitForSelector('[data-testid=mj-make]', { state: 'detached' })
+  check(st.imageCalls === 1, 'missing image is requested once')
+  check((await page.getAttribute('.dna-hero-media img', 'src')).includes('-made.jpg'), 'hero shows the created image')
+  check(await page.locator('[data-testid=mj-card]').isVisible(), 'card download offered with the created image')
+  // drag and drop, then paste, on two other genomes
   await page.waitForSelector('[data-testid=mj-drop]')
   const dropped = await page.evaluateHandle(async (b64) => {
     const dt = new DataTransfer()
@@ -215,7 +248,7 @@ try {
   }, PNG.toString('base64'))
   await page.waitForSelector('[data-testid=mj-plate]')
   check(st.uploads === 3, 'paste uploads')
-  await page.goto(BASE + '/')
+  await page.goto(BASE + '/genome')
   await page.waitForSelector('[data-testid=dna-card]')
   check(await page.locator('.card-mj').count() === 3, 'cards mark Midjourney images')
   await page.goto(`${BASE}/dna/${mk(1).id}`)
@@ -260,6 +293,7 @@ try {
   // distill
   await page.click('[data-testid=brand]')
   await page.waitForURL(BASE + '/')
+  await page.goto(BASE + '/genome')
   await page.click('[data-testid=cta-distill]')
   await page.waitForSelector('[data-testid=idea]')
   await page.click('[data-testid=submit-distill]')
@@ -348,7 +382,7 @@ try {
   check(st.calls.filter((c) => c.m === 'PATCH').some((c) => JSON.parse(c.body).featured === true), 'feature sends featured=true')
   await page.screenshot({ path: 'tests/shots/admin.png' })
   await menuClick(page, 'מחיקת הגנום')
-  await page.waitForURL(BASE + '/')
+  await page.waitForURL(BASE + '/genome')
   check(st.calls.some((c) => c.m === 'DELETE'), 'delete sends DELETE')
   await menuClick(page, 'יציאה')
   await page.waitForTimeout(300)
@@ -473,12 +507,16 @@ try {
   ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })
   st = await setup(ctx, { admin: true })
   page = await ctx.newPage()
-  for (const path of ['/', '/distill', '/lab', `/dna/${mk(1).id}`, `/dna/${mk(4).id}`, '/articles', `/articles/${art(4).id}`, `/articles/${art(5).id}`]) {
+  for (const path of ['/', '/open', '/genome', '/distill', '/lab', `/dna/${mk(1).id}`, `/dna/${mk(4).id}`, '/articles', `/articles/${art(4).id}`, `/articles/${art(5).id}`]) {
     await page.goto(BASE + path)
     await page.waitForTimeout(900)
     await noHScroll(page, `mobile ${path}`)
   }
   await page.goto(BASE + '/')
+  await page.waitForSelector('[data-testid=cover]')
+  await page.waitForTimeout(3500)
+  await page.screenshot({ path: 'tests/shots/m-cover.png' })
+  await page.goto(BASE + '/genome')
   await page.waitForSelector('[data-testid=dna-card]')
   await page.screenshot({ path: 'tests/shots/m-home.png' })
   check(await page.locator('ai-menu .logo').isVisible(), 'mobile: A&I logo button visible')

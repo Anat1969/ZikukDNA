@@ -48,7 +48,7 @@ function AdminBar({ dna, editing, setEditing, draft, setDraft }) {
       { label: dna.featured ? 'הסרה מהמוביל' : 'גנום מוביל', disabled: busy, onSelect: () => run(async () => upsert(await updateDna(dna.id, { featured: !dna.featured })), 'עודכן') },
       { label: 'מחיקת הגנום', disabled: busy, onSelect: () => {
         if (!confirm('למחוק את הגנום הזה לצמיתות?')) return
-        run(async () => { await deleteDna(dna.id); remove(dna.id); navigate('/') }, 'נמחק')
+        run(async () => { await deleteDna(dna.id); remove(dna.id); navigate('/genome') }, 'נמחק')
       } },
     ])
   }, [dna, editing, draft, busy, setEditing, setDraft, setPageItems])
@@ -95,7 +95,7 @@ export default function DnaPage({ id }) {
           <>
             <span className="mono-label">לא נמצא</span>
             <h1 className="display">הגנום הזה לא נמצא</h1>
-            <Link to="/" className="btn btn-accent">למפת הגנום</Link>
+            <Link to="/genome" className="btn btn-accent">למפת הגנום</Link>
           </>
         )}
       </section>
@@ -127,8 +127,8 @@ export default function DnaPage({ id }) {
         </div>
         <div className="dna-hero-copy">
           <div className="crumbs mono">
-            <Link to="/">גנום</Link><span>/</span><span>{dnaCode(dna.id)}</span><span>/</span><span>{KIND_LABEL[dna.kind]}</span>
-            {dna.lens && <><span>/</span><Link to={`/?lens=${encodeURIComponent(dna.lens)}#genome`}>{dna.lens}</Link></>}
+            <Link to="/genome">גנום</Link><span>/</span><span>{dnaCode(dna.id)}</span><span>/</span><span>{KIND_LABEL[dna.kind]}</span>
+            {dna.lens && <><span>/</span><Link to={`/genome?lens=${encodeURIComponent(dna.lens)}`}>{dna.lens}</Link></>}
             {!dna.published && <span className="badge">מוסתר</span>}
           </div>
           <Editable as="h1" field="title" className="display" testId="dna-title" {...ep} />

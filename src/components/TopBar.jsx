@@ -2,9 +2,10 @@ import { Link, useRoute } from '../lib/router.jsx'
 import BrandMenu from './BrandMenu.jsx'
 
 const NAV = [
+  { to: '/open', label: 'פתיחה' },
+  { to: '/genome', label: 'מפת הגנום' },
   { to: '/distill', label: 'זיקוק חדש' },
   { to: '/lab', label: 'מעבדת הכלאה' },
-  { to: '/#genome', label: 'מפת הגנום' },
   { to: '/articles', label: 'כתבות' },
 ]
 
