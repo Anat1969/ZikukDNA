@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { uploadMj } from '../lib/supabase.js'
-import { geneList, dnaCode } from '../lib/genes.js'
+import { uploadMj, makeImage } from '../lib/supabase.js'
+import { geneList, dnaCode, mainImage } from '../lib/genes.js'
+
+// Each genome asks for its missing image once per visit, not on every render.
+const asked = new Set()
 import { useStore } from '../store.jsx'
 
 const ACCEPT = ['image/jpeg', 'image/png', 'image/webp']
@@ -87,7 +90,7 @@ async function downloadCard(dna, src) {
 const isTyping = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
 
 export default function MjImage({ dna }) {
-  const { isAdmin, upsert, toast } = useStore()
+  const { isAdmin, upsert, toast, refresh } = useStore()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [drag, setDrag] = useState(false)
@@ -96,6 +99,29 @@ export default function MjImage({ dna }) {
   const has = !!dna.mj_image_url
   const canWrite = !has || isAdmin
   const showDrop = canWrite && (!has || replacing)
+  const main = mainImage(dna)
+  const [making, setMaking] = useState(false)
+
+  const create = useCallback(async () => {
+    asked.add(dna.id)
+    setMaking(true); setError('')
+    try { upsert(await makeImage(dna.id)); toast('התמונה נוצרה') }
+    catch (e) { setError(e.message) }
+    finally { setMaking(false) }
+  }, [dna.id, upsert, toast])
+
+  // A genome without any image asks the server for one by itself. A genome born in the last
+  // 90 seconds waits instead: the distill function is already making its image in the background,
+  // so the page reloads the genomes when that time is up and asks only if the image is still missing.
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    if (main) return
+    const age = Date.now() - new Date(dna.created_at).getTime()
+    if (age >= 90_000 || waited) { if (!asked.has(dna.id)) create(); return }
+    setMaking(true)
+    const t = setTimeout(async () => { await refresh(); setMaking(false); setWaited(true) }, 92_000 - age)
+    return () => clearTimeout(t)
+  }, [main, waited, dna.id, dna.created_at, create, refresh])
 
   const send = useCallback(async (file) => {
     if (busy) return
@@ -182,10 +208,18 @@ export default function MjImage({ dna }) {
         ) : null}
       </AnimatePresence>
 
+      {!main && (
+        <div className="mj-make" data-testid="mj-make">
+          <span className="mono-label">תמונה</span>
+          <p>{making ? 'התמונה נוצרת מהפרומפט, עד דקה. אפשר להמשיך לקרוא בינתיים.' : 'לגנום הזה עוד אין תמונה. אפשר ליצור אותה עכשיו מהפרומפט, או להעלות תמונה ממידג\'רני.'}</p>
+          <button className="btn btn-accent btn-sm" disabled={making} data-testid="mj-create" onClick={create}>{making ? 'יוצרת תמונה' : 'יצירת תמונה'}</button>
+        </div>
+      )}
+
       {error && <p className="notice err" data-testid="mj-error">{error}</p>}
 
       <div className="mj-actions">
-        {has && !showDrop && <button className="btn btn-accent btn-sm" data-testid="mj-card" onClick={() => downloadCard(dna, dna.mj_image_url).catch(() => setError('לא הצלחנו להכין את הכרטיס'))}>הורדת כרטיס עם הטקסט</button>}
+        {main && (!showDrop || !has) && <button className="btn btn-accent btn-sm" data-testid="mj-card" onClick={() => downloadCard(dna, main).catch(() => setError('לא הצלחנו להכין את הכרטיס'))}>הורדת כרטיס עם הטקסט</button>}
         {has && canWrite && !replacing && <button className="btn btn-ghost btn-sm" data-testid="mj-replace" onClick={() => setReplacing(true)}>החלפת תמונה</button>}
         {replacing && <button className="btn btn-ghost btn-sm" data-testid="mj-cancel" onClick={() => { setReplacing(false); setError('') }}>ביטול</button>}
         {has && isAdmin && <button className="btn btn-danger btn-sm" disabled={busy} data-testid="mj-remove" onClick={remove}>הסרת התמונה</button>}

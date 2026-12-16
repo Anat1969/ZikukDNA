@@ -434,3 +434,64 @@ ai-menu { margin-inline-start: auto; }
   html.printing-a4 #a4-print { height: 296.5mm; overflow: hidden; }
   html.printing-a4 #a4-print .a4-sheet { position: relative; width: 210mm; height: 296.5mm; overflow: hidden; transform: none; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; page-break-after: avoid; }
 }
+
+/* Cover (/) : the shared <app-cover> frame, with the helix and the four words as its art */
+.cover-page { max-width: 1320px; margin: 0 auto; padding: 0 20px; --topbar-h: var(--top); }
+app-cover { display: block; }
+.cover-art { background: radial-gradient(120% 90% at 30% 20%, #3a4047, #16191c 70%); }
+.cover-art .helix { position: absolute; inset: 4% 10% 30%; width: 80%; height: 66%; filter: drop-shadow(0 30px 40px rgba(0,0,0,.6)); }
+.cover-terms { position: absolute; inset: auto 0 0 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: rgba(255,255,255,.08); }
+.cover-terms div { padding: 14px 14px 16px; background: rgba(15,17,19,.82); backdrop-filter: blur(6px); min-width: 0; }
+.cover-terms dt { font-family: 'Frank Ruhl Libre', serif; font-weight: 500; font-size: 20px; color: #e3c26f; }
+.cover-terms dd { margin: 2px 0 0; font-size: 14px; color: var(--text); line-height: 1.4; }
+@media (max-width: 720px) { .cover-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cover-art .helix { inset: 2% 10% 40%; height: 56%; } }
+
+/* Genome map (/genome) */
+.genome-head { padding: 48px 0 8px; display: grid; gap: 8px; }
+.genome-head .display { font-size: clamp(44px, 7vw, 100px); }
+
+/* Opening page (/open) */
+.open-page { display: grid; gap: 64px; padding-top: 40px; padding-bottom: 80px; }
+.open-page section { display: grid; gap: 14px; }
+.open-head { display: grid; gap: 16px; }
+.open-head .display { font-size: clamp(44px, 7vw, 100px); }
+.open-vgt { margin: 10px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.open-vgt div { padding: 22px; background: rgba(22,25,28,.9); min-width: 0; }
+.open-vgt dt { font-size: 13px; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.open-vgt dd { margin: 0; font-size: 19px; line-height: 1.55; font-weight: 300; }
+.open-vgt b { font-weight: 500; color: #e3c26f; }
+.open-counts { list-style: none; padding: 0; margin: 8px 0 0; display: flex; gap: 40px; flex-wrap: wrap; }
+.open-counts li { display: grid; }
+.open-counts b { font-size: 44px; font-weight: 100; line-height: 1; }
+.open-note { max-width: 62ch; margin: 0; }
+.terms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.term { display: grid; align-content: start; gap: 8px; padding: 22px; border: 1px solid var(--line); background: linear-gradient(160deg, rgba(40,44,49,.75), rgba(22,25,28,.75)); min-width: 0; }
+.term svg { width: 84px; height: 84px; }
+.term h3 { margin: 4px 0 0; font-family: 'Frank Ruhl Libre', serif; font-weight: 500; font-size: 28px; }
+.term-short { margin: 0; color: #e3c26f; font-size: 15px; }
+.term p { margin: 0; line-height: 1.6; }
+.term .text-link { margin-top: 6px; align-self: end; }
+.gene-table { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.gene-table li { display: grid; grid-template-columns: 22px 80px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 16px 18px; background: rgba(22,25,28,.9); }
+.gene-table i { width: 22px; height: 4px; background: var(--gene); box-shadow: 0 0 12px var(--gene); align-self: center; }
+.gene-table b { color: var(--gene); font-weight: 500; }
+.path { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.path li { display: grid; gap: 6px; align-content: start; padding: 18px; background: rgba(22,25,28,.9); min-width: 0; }
+.path b { font-family: 'Frank Ruhl Libre', serif; font-weight: 500; font-size: 20px; }
+.page-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.page-card { display: grid; gap: 6px; padding: 20px; border: 1px solid var(--line); background: rgba(15,17,19,.5); color: var(--text); text-decoration: none; transition: transform .2s, border-color .2s; }
+.page-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.page-card b { font-size: 19px; font-weight: 500; }
+.page-card span { color: var(--muted); font-size: 15px; }
+@media (max-width: 900px) {
+  .open-vgt, .gene-table { grid-template-columns: minmax(0, 1fr); }
+  .terms, .page-map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .path { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) { .terms, .page-map { grid-template-columns: minmax(0, 1fr); } }
+
+/* Making the genome's image */
+.mj-make { display: grid; gap: 10px; justify-items: start; padding: 20px; border: 1px dashed var(--line); background: rgba(15,17,19,.5); margin-bottom: 12px; }
+.mj-make p { margin: 0; }
+/* The frame's text takes its colour from the host, so the dark palette is set here too. */
+app-cover { --ink: #ece8e1; --paper: #2c3136; --accent: #e3c26f; --marker: rgba(227,194,111,.42); --mute: #a7adb4; }

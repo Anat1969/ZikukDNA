@@ -54,6 +54,18 @@ export async function uploadMj(dnaId, file) {
 
 const ARTICLE_COLS = 'id,created_at,updated_at,kind,dna_id,dna_ids,title_light,title_bold,lede,chapters,meta_insight,meta_explain,steps,question,published'
 
+// Creates the genome's image when it has none (any visitor) or replaces it (admin).
+// The server tries the paid engine first, then free ones; it can take up to a minute.
+export async function makeImage(dnaId, replace = false) {
+  const { data } = await supabase.auth.getSession()
+  const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+  if (data.session?.access_token) headers['x-user-token'] = data.session.access_token
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/zikuk-image`, { method: 'POST', headers, body: JSON.stringify({ dnaId, replace }) })
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body.dna) throw new Error(body.error || 'התמונה לא נוצרה הפעם')
+  return body.dna
+}
+
 export async function listArticles() {
   const { data, error } = await supabase.from('zikuk_articles').select(ARTICLE_COLS).order('created_at', { ascending: false }).limit(300)
   if (error) throw error

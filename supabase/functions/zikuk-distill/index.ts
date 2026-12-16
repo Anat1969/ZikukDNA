@@ -294,5 +294,15 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ dnaId: saved.id }),
     }).catch((e) => console.error(`article: ${e}`)),
   );
+  // fal.ai is the first engine; when it gives nothing, zikuk-image tries the free engines.
+  if (!saved.image_url) {
+    EdgeRuntime.waitUntil(
+      fetch(`${SB_URL}/functions/v1/zikuk-image`, {
+        method: "POST",
+        headers: { ...SB_HEADERS, "Content-Type": "application/json" },
+        body: JSON.stringify({ dnaId: saved.id }),
+      }).catch((e) => console.error(`image: ${e}`)),
+    );
+  }
   return json({ dna: saved });
 });

@@ -2,7 +2,9 @@ import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import TopBar from './components/TopBar.jsx'
 import AuthModal from './components/AuthModal.jsx'
-import Home from './pages/Home.jsx'
+import Cover from './pages/Cover.jsx'
+import Open from './pages/Open.jsx'
+import Genome from './pages/Genome.jsx'
 import Distill from './pages/Distill.jsx'
 import Lab from './pages/Lab.jsx'
 import DnaPage from './pages/DnaPage.jsx'
@@ -26,7 +28,9 @@ export default function App() {
   const { authOpen, closeAuth, toasts } = useStore()
 
   let page, key = path
-  if (path === '/') page = <Home />
+  if (path === '/') page = <Cover />
+  else if (path === '/open') page = <Open />
+  else if (path === '/genome') page = <Genome />
   else if (path === '/distill') page = <Distill />
   else if (path === '/lab') page = <Lab />
   else if (path.startsWith('/dna/')) page = <DnaPage id={path.slice(5)} />
@@ -49,10 +53,12 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </main>
-      <footer className="footer">
-        <span className="mono-label">ZIKUK / DNA</span>
-        <p>כל רעיון נושא קוד. מזקקים אותו כדי שאפשר יהיה לבנות ממנו.</p>
-      </footer>
+      {path !== '/' && (
+        <footer className="footer">
+          <span className="mono-label">ZIKUK / DNA</span>
+          <p>כל רעיון נושא קוד. מזקקים אותו כדי שאפשר יהיה לבנות ממנו.</p>
+        </footer>
+      )}
       <AnimatePresence>{authOpen && <AuthModal onClose={closeAuth} />}</AnimatePresence>
       <div className="toasts" aria-live="polite">
         <AnimatePresence>
